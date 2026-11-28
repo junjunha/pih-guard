@@ -35,8 +35,33 @@ const PROC = {
   afx: { label: 'Ablative fractional (CO2 / Er:YAG)', tau: 6 },
   spot: { label: 'Spot removal (lentigo / mole)', tau: 5 },
 };
+/* Skin group. Sun reaction alone (Fitzpatrick) under-calls PIH risk in Asian and other
+   skin of colour, so the clinic records four things and the group comes from all four. */
+const SUN = { 1: ['A severe sunburn with blisters', 'about I'], 2: ['A severe sunburn, peeling for a few days', 'about II'], 3: ['A mild burn, then some tan', 'about III'], 4: ['Turns darker, no burn', 'about IV'], 5: ['Nothing changes', 'about V to VI'] };
+const PIGMENT_ETH = ['East Asian', 'South Asian', 'Southeast Asian', 'Black / African', 'Hispanic / Latino', 'Middle Eastern', 'Mixed / Other'];
+/* NHANES 2017-18, adults 20-59 (n = 3,372), survey-weighted share with 95% CI and n per answer */
+const NH = {
+  1: { share: [2.5, 1.9, 3.2], ssAlways: [51, 41, 61], ssNever: [12, 3, 21], burn: [54, 36, 73], n: 64 },
+  2: { share: [11.8, 9.7, 13.9], ssAlways: [45, 36, 55], ssNever: [18, 12, 24], burn: [77, 71, 83], n: 268 },
+  3: { share: [30.7, 28.5, 32.9], ssAlways: [30, 26, 35], ssNever: [16, 12, 20], burn: [63, 59, 67], n: 744 },
+  4: { share: [22.2, 20.1, 24.3], ssAlways: [21, 16, 26], ssNever: [34, 29, 40], burn: [38, 31, 44], n: 816 },
+  5: { share: [32.7, 30.5, 35.0], ssAlways: [16, 13, 20], ssNever: [46, 42, 50], burn: [23, 20, 27], n: 1467 },
+};
+/* DRAFT rule, waiting for the clinic lead to confirm: any one factor puts the patient in the higher-risk group */
+function skinGroup() {
+  const k = S.clinic?.skin || {}, p = S.profile, why = [];
+  if (+k.sun >= 4) why.push('sun reaction ' + SUN[k.sun][1]);
+  if (+k.monk >= 6) why.push('skin colour MST ' + k.monk);
+  if (PIGMENT_ETH.includes(p.eth)) why.push(p.eth + ' ancestry');
+  if (p.prior === 'yes') why.push('a dark mark stayed before');
+  if (p.melasma === 'yes') why.push('melasma');
+  if (p.acneMarks === 'yes') why.push('acne marks that lasted months');
+  return { high: why.length > 0, why, label: why.length ? 'Higher PIH risk' : 'Usual PIH risk' };
+}
 const TH = { red: 2, brown: 4 }; // per-pixel thresholds (index units), fixed before looking at outcomes
 const SOURCES = [
+  ['Skin group', 'Clinic records sun reaction, skin colour (Monk scale, in clinic light), ancestry and pigment history. Not set from phone photos (checked on 4,031 SCIN photos)', 'Draft rule, clinic confirms'],
+  ['Sun habits by sun reaction', 'NHANES 2017-18, 3,372 US adults, survey-weighted with 95% CI', 'Public data'],
   ['Similar-patient range', 'Published ranges per procedure type; replaced by real patients once 5 or more similar patients have outcomes', 'Assumption, being checked'],
   ['Redness and brown indices', 'Log ratio of red/green and of red reflectance, relative to your own normal skin in the same photo (Dawson-type indices)', 'Literature method'],
   ['Strict sunscreen after laser', 'Review of post-laser sunscreen use; Asian cohorts had fewer PIH cases', 'Literature'],
@@ -164,10 +189,11 @@ function nearPeriod() {
   return since <= 4 || since >= cyc - 3;
 }
 function group() {
-  const fitz = S.clinic?.fitz || '', dark = /^(IV|V|VI)\b/.test(fitz);
-  const name = `${proc().label.split(' (')[0]} · skin type ${dark ? 'IV to VI' : 'I to III'} · ${S.profile.prior === 'yes' ? 'had PIH before' : 'no PIH before'}`;
+  const g = skinGroup();
+  const name = `${proc().label.split(' (')[0]} · ${g.label.toLowerCase()}`;
   const n = S.clinic?.example ? 1 : 0; // the one real case behind this prototype
-  return { name, n };
+  const missing = 0; // patients in this group whose skin group is blank: counted and shown, never dropped
+  return { name, n, missing, g };
 }
 function briefing(e, all) {
   if (!e) return null;
@@ -190,7 +216,7 @@ function briefing(e, all) {
 
 /* ---------- views ---------- */
 const V = {};
-function go(v) { S.step = v; save(); render(); scrollTo(0, 0); }
+function go(v) { stopCam(); S.step = v; save(); render(); scrollTo(0, 0); }
 function render() {
   const v = S.step;
   $('#tabs').hidden = !S.clinic || !['today', 'check', 'course', 'report', 'proc', 'result', 'more'].includes(v);
@@ -218,7 +244,7 @@ V.welcome = () => `
 V.guide = () => `
 <p class="stepno muted small">Step 1 of 5 · How it works</p>
 <div class="card"><h2>Your nightly 2 minutes</h2><div class="steps">
-<div class="step on"><i>1</i><div><b>Dark room, flash on.</b> Rear camera, same distance (about 20 cm), every night. The flash is the only light, so photos can be compared night to night.</div></div>
+<div class="step on"><i>1</i><div><b>Dark room, flash on.</b> Rear camera, every night. Line your face up with the guide lines on screen, so the distance and angle stay the same. The flash is the only light, so photos can be compared night to night.</div></div>
 <div class="step on"><i>2</i><div><b>Tap the treated spot, then normal skin nearby.</b> Your own normal skin is the colour reference, so phone settings cancel out.</div></div>
 <div class="step on"><i>3</i><div><b>30-second life check.</b> Time outside, sunscreen, heat, what you put on your skin, how it feels.</div></div>
 </div></div>
@@ -261,7 +287,10 @@ V.p1 = () => {
 </div></div>
 <div class="card"><h3>Past dark marks</h3>
 <label class="f">Has a dark mark ever stayed after a procedure, acne or a wound?${sel('prior', [['', 'Select'], ['no', 'No'], ['yes', 'Yes'], ['unsure', 'Not sure']], p.prior)}</label>
-<label class="f">If yes, after what?<input id="priorWhat" value="${esc(p.priorWhat)}" placeholder="e.g. CO2 laser, acne"></label></div>
+<label class="f">If yes, after what?<input id="priorWhat" value="${esc(p.priorWhat)}" placeholder="e.g. CO2 laser, acne"></label>
+<div class="grid2"><label class="f">Told you have melasma?${sel('melasma', [['', 'Select'], ['no', 'No'], ['yes', 'Yes'], ['unsure', 'Not sure']], p.melasma)}</label>
+<label class="f">Acne marks that lasted months?${sel('acneMarks', [['', 'Select'], ['no', 'No'], ['yes', 'Yes'], ['unsure', 'Not sure']], p.acneMarks)}</label></div>
+<p class="note">Ancestry and these answers go into your skin group with your clinic's check. Sun reaction alone tends to miss PIH risk in Asian and darker skin.</p></div>
 <div class="card"><h3>Medicines now</h3>
 ${cb('retinoid', p.retinoid, 'Retinoid pills or creams (isotretinoin, tretinoin)')}
 ${cb('photosens', p.photosens, 'Medicine that makes skin sun-sensitive (some antibiotics, diuretics)')}
@@ -274,7 +303,7 @@ ${cb('hormone', p.hormone, 'Birth control pill or hormone therapy')}
 <label class="f">Usual cycle (days)<input id="cycle" type="number" value="${esc(p.cycle || 28)}"></label></div></div>
 <div class="card"><h3>Your skin, in your words</h3>
 <div class="chips" id="selfType">${['Oily', 'Dry', 'Combination', 'Not sure'].map(x => `<button class="chip" aria-pressed="${p.selfType === x}" data-v="${x}">${x}</button>`).join('')}</div>
-<p class="note">Medical skin type (Fitzpatrick) and any diagnosis come from your clinic, not from you.</p></div>
+<p class="note">Medical skin type and any diagnosis come from your clinic, not from you.</p></div>
 <div class="row navrow"><button class="ghost" data-go="guide">Back</button><button data-act="p1">Next</button></div>`;
 };
 V.p1_after = () => {
@@ -299,17 +328,41 @@ V.p2 = () => {
 V.p2_after = () => { $('#actives').onclick = e => { const b = e.target.closest('.chip'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); }; };
 
 /* photo capture with two taps; used by baseline and nightly check-in */
-let CAP = null;
+let CAP = null, STREAM = null;
+/* half-face guide (right cheek): eyebrow, eye, side of nose, nose wing, mouth corner, jawline, target circle */
+const GUIDE = `<svg class="guide" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round">
+<path d="M40 70 Q115 42 200 72"/><path d="M62 108 Q118 82 172 106 Q118 128 62 108 Z"/><path d="M34 118 Q40 190 48 248"/><path d="M18 252 Q56 238 64 266 Q50 290 16 286"/><path d="M12 334 Q44 344 72 326"/><path d="M282 112 Q292 262 222 342 Q156 398 58 398"/>
+<circle cx="160" cy="222" r="42" stroke-dasharray="7 6" stroke="#ffd34d"/></g>
+<text x="160" y="282" fill="#ffd34d" font-size="13" text-anchor="middle">treated spot</text></svg>`;
+function stopCam() { if (STREAM) STREAM.getTracks().forEach(t => t.stop()); STREAM = null; const b = $('#camBox'); if (b) b.hidden = true; }
 const photoBlock = (title, hint) => `<div class="card"><h2>${title}</h2><p class="small muted">${hint}</p>
-<label class="btn" style="display:block">Take photo<input id="file" type="file" accept="image/*" capture="environment" hidden></label>
+<button id="camOpen" type="button">Open camera with face guide</button>
+<label class="btn ghostbtn small" style="display:block">Use the phone camera instead<input id="file" type="file" accept="image/*" capture="environment" hidden></label>
+<div id="camBox" class="cam" hidden><video id="camV" playsinline autoplay muted></video>${GUIDE}
+<p class="camtip">Line up your eyebrow, eye, nose and jaw with the lines. Same lines every night = same distance and angle.</p>
+<div class="row navrow"><button id="camCancel" type="button" class="ghost">Cancel</button><button id="camSnap" type="button">Capture</button></div></div>
 <canvas id="cv" class="photo" hidden></canvas><p id="tapHint" class="small" hidden></p><div id="qual"></div></div>`;
 function bindPhoto(onReady) {
-  CAP = null;
+  CAP = null; stopCam();
+  const useCanvas = c => { CAP = { c, taps: [] }; drawCap(); $('#cv').hidden = false; $('#tapHint').hidden = false; $('#tapHint').textContent = '1. Tap the treated spot.'; $('#qual').innerHTML = ''; };
+  $('#camOpen').onclick = async () => {
+    try {
+      STREAM = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false });
+      $('#camV').srcObject = STREAM; $('#camBox').hidden = false;
+      const tr = STREAM.getVideoTracks()[0]; // torch works on some Android phones; iPhone keeps the flash in the phone camera
+      if (tr.getCapabilities?.().torch) tr.applyConstraints({ advanced: [{ torch: true }] }).catch(() => { });
+    } catch { toast('Camera not available here. Use the phone camera instead.'); }
+  };
+  $('#camCancel').onclick = stopCam;
+  $('#camSnap').onclick = () => {
+    const v = $('#camV'); if (!v.videoWidth) return;
+    const k = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+    c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    stopCam(); useCanvas(c);
+  };
   $('#file').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    const im = await loadImg(await fileURL(f)); const c = toCanvas(im, 900);
-    CAP = { c, taps: [] }; drawCap(); $('#cv').hidden = false; $('#tapHint').hidden = false;
-    $('#tapHint').textContent = '1. Tap the treated spot.'; $('#qual').innerHTML = '';
+    stopCam(); useCanvas(toCanvas(await loadImg(await fileURL(f)), 900));
   };
   $('#cv').onclick = e => {
     if (!CAP) return; const r = e.target.getBoundingClientRect();
@@ -340,15 +393,45 @@ V.connect = () => `<p class="stepno muted small">Step 5 of 5 · Link your clinic
 <button data-act="link">Link</button><p class="note">Prototype: any code loads an example clinic entry dated today.</p></div>
 <div class="card"><h3>Checklist</h3><ul class="guide small"><li>Profile: ${S.profile.age ? 'done' : 'missing'}</li><li>Habits: ${S.habits.sun != null ? 'done' : 'missing'}</li><li>Baseline photo: ${S.baseline ? 'done' : 'not taken'}</li></ul></div>`;
 
+function skinCard() {
+  const k = S.clinic?.skin || {}, p = S.profile, g = skinGroup(), ex = S.clinic?.example ? ' <span class="tiny muted">(example data)</span>' : '';
+  const yn = v => v === 'yes' ? 'Yes' : v === 'no' ? 'No' : v === 'unsure' ? 'Not sure' : 'not answered';
+  return `<div class="card"><div class="row between"><h2>Your skin group</h2><span class="tag clinic">Set by your clinic</span></div>
+<p class="small muted">Your clinic looked at four things in person. Any one of them can raise the chance of dark marks after a laser.</p>
+<table class="tbl"><tr><th>What</th><th>How it was checked</th><th>You</th></tr>
+<tr><td>Sun reaction</td><td>"After 30 minutes in strong sun without protection, what happens to your skin?"</td><td>${k.sun ? esc(SUN[k.sun][0]) + ' (' + SUN[k.sun][1] + ')' : 'from clinic'}${ex}</td></tr>
+<tr><td>Skin colour</td><td>Monk Skin Tone chart (1 light to 10 dark), matched by the clinician in clinic light</td><td>${k.monk ? 'MST ' + esc(k.monk) : 'from clinic'}${ex}</td></tr>
+<tr><td>Ancestry</td><td>Your answer at setup</td><td>${esc(p.eth || 'not answered')}</td></tr>
+<tr><td>Pigment history</td><td>Your answers, checked by the clinician</td><td>Dark mark before: ${yn(p.prior)} · melasma: ${yn(p.melasma)} · acne marks: ${yn(p.acneMarks)}</td></tr></table>
+<div class="brief"><div><b>Group</b><span><b>${g.label}</b>${g.why.length ? ': ' + g.why.join(', ') + '.' : '. None of the four factors applies.'}</span></div>
+${k.sun && +k.sun <= 3 && g.high ? `<div><b>Note</b><span>Sun reaction alone would put you in the usual-risk group. The other factors are why you are not.</span></div>` : ''}</div>
+<details class="care"><summary>Why not from a photo?</summary><p class="small">We tested this on 4,031 phone photos from 1,966 people (SCIN, Google and Stanford). Skin type read from photo lightness matched the dermatologist only 27% of the time, and 61% of people the dermatologist saw as darker skin (IV to VI) came out as lighter skin. Two photos of the same person also differed by more than one skin type step. So your skin group is set in person.</p><a class="small" href="how-we-know.html" target="_blank">How we know: full data check</a></details>
+<p class="tiny muted">Draft rule for this prototype: any one factor means higher risk. The clinic can change the group.</p></div>`;
+}
+/* where you sit among US adults with the same sun reaction (NHANES) */
+function popCard() {
+  const k = S.clinic?.skin?.sun; if (!k) return '';
+  const ci = a => `<span class="tiny muted">${a[1]} to ${a[2]}</span>`;
+  const bar = (v, on) => `<span class="pbar"><i style="width:${v}%;background:${on ? 'var(--accent)' : 'var(--line)'}"></i></span>`;
+  const rows = Object.entries(NH).map(([i, d]) => `<tr class="${+i === +k ? 'me' : ''}"><td>${SUN[i][0]}${+i === +k ? ' <b>(you)</b>' : ''}</td><td>${d.share[0]}%</td><td>${bar(d.ssNever[0], +i === +k)} ${d.ssNever[0]}% ${ci(d.ssNever)}</td><td>${d.burn[0]}% ${ci(d.burn)}</td></tr>`).join('');
+  const me = NH[k];
+  return `<div class="card"><h2>People with your sun reaction</h2>
+<p class="small">Among US adults who answer "${esc(SUN[k][0].toLowerCase())}", <b>${me.ssNever[0]}%</b> never use sunscreen (95% CI ${me.ssNever[1]} to ${me.ssNever[2]}%) and ${me.burn[0]}% had a sunburn in the past year.</p>
+<details class="care"><summary>See all five groups</summary><div class="scroll"><table class="tbl pop"><tr><th>Sun reaction</th><th>Share of adults</th><th>Never use sunscreen</th><th>Sunburn in past year</th></tr>${rows}</table></div>
+<p class="small">The groups who tan without burning use sunscreen least, because they rarely burn. After a laser that is the risk: pigment, not burning, is the problem. So the app gives these groups the strongest sun plan and says why.</p>
+<p class="tiny muted">NHANES 2017-18, adults 20 to 59 (n = 3,372), survey-weighted, 95% CI. US data: habits in Korea may differ. Self-reported.</p></details></div>`;
+}
 V.proc = () => {
   const c = S.clinic; if (!c) return V.connect();
   return `<div class="card"><div class="row between"><h2>Treatment from your clinic</h2><span class="tag clinic">Read-only</span></div>
 <div class="ro"><b>Clinic</b><span>${esc(c.name)}</span><b>Visit date</b><span>${fmt(c.date)} (day 0)</span><b>Session</b><span>${esc(c.session)}</span>
-<b>Clinic diagnosis</b><span>${esc(c.dx)}</span><b>Skin type</b><span>Fitzpatrick ${esc(c.fitz)}</span><b>Next visit</b><span>Day ${c.visitDay} · ${fmt(addDays(c.date, c.visitDay))}</span></div>
+<b>Clinic diagnosis</b><span>${esc(c.dx)}</span><b>Skin group</b><span>${skinGroup().label}</span><b>Next visit</b><span>Day ${c.visitDay} · ${fmt(addDays(c.date, c.visitDay))}</span></div>
 <div class="scroll"><table class="tbl"><tr><th>Procedure</th><th>Medium · wavelength</th><th>Pulse</th><th>Spot · fluence</th><th>Rate · energy</th><th>Shots</th></tr>
 ${c.rows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.medium)} · ${esc(r.wl)}</td><td>${esc(r.pulse)}</td><td>${esc(r.spot)} · ${esc(r.fluence)}</td><td>${esc(r.rate || '-')} · ${esc(r.energy || '-')}</td><td>${esc(r.shots)}</td></tr>`).join('')}</table></div>
 ${c.settingsNote ? `<p class="note">${esc(c.settingsNote)}</p>` : ''}
 <p class="small"><b>Notes:</b> ${esc(c.notes)}</p></div>
+${skinCard()}
+${popCard()}
 <div class="card"><h3>Baselines</h3><div class="imgs">
 <figure>${c.markview ? `<img src="${c.markview}" alt="Clinic pre-treatment photo">` : '<div class="muted small" style="padding:20px 0">Your clinic\'s photo appears here</div>'}<figcaption>Clinic pre-treatment photo (Markview) ${c.example ? '<span class="tag real">real case</span>' : ''}</figcaption></figure>
 <figure>${S.baseline?.img ? `<img src="${S.baseline.img}" alt="Your baseline">` : `<div class="muted small" style="padding:20px 0">${S.baseline ? 'Numbers only (simulated)' : 'Not taken'}</div>`}<figcaption>Your own flash photo before the procedure</figcaption></figure></div></div>
@@ -437,7 +520,7 @@ ${B ? `<div class="card"><div class="row between"><h2>AI briefing · day ${last.
 <div><b>Where</b><span>${B.where}</span></div><div><b>Sure?</b><span>${B.conf}</span></div><div><b>Do</b><span>${B.todo}</span></div>${B.adapt ? `<div><b>Adapt</b><span>${B.adapt}</span></div>` : ''}</div>
 ${briefViz(last, all)}
 <div id="whyBox" hidden class="note">Numbers used: redness +${r1(last.ch.m?.dEI)} and brown +${r1(last.ch.m?.dMI)} vs your normal skin (pre-procedure brown +${r1(baseBrown())}). Usual range for day ${last.t}: ${Math.round(last.b.lo * 100)} to ${Math.round(last.b.hi * 100)}% of day 0.
-Comparison group: ${group().name}. Patients with outcomes in this group: ${group().n}. Under 5, the range comes from published data, not patients. Alert rules are the ones your clinic set before treatment.</div></div>` : ''}
+Comparison group: ${group().name} (${group().g.why.join(', ') || 'no extra factors'}). Patients with outcomes in this group: ${group().n}; with a blank skin group: ${group().missing} (counted, not dropped). Under 5, the range comes from published data, not patients. Alert rules are the ones your clinic set before treatment.</div></div>` : ''}
 ${careHTML(last)}
 <div class="card"><div class="row between"><h3>Your treatment</h3><button class="small ghost" data-go="proc">Open</button></div><p class="small muted">${esc(S.clinic.rows.map(r => r.name).join(' + '))} · ${fmt(S.clinic.date)}</p></div>`;
 };
@@ -449,7 +532,7 @@ V.check = () => {
   const n = todayN(), fem = S.profile.sex === 'female' && S.profile.meno !== 'yes';
   return `<p class="stepno muted small">Day ${n} check-in</p>
 ${isEx() ? '<p class="banner">Demo: you can try the photo analysis here, but nothing is saved. Your own check-ins start in your app.</p>' : ''}
-${photoBlock('Photo', 'Dark room, flash on, rear camera, about 20 cm. Then tap the treated spot and normal skin.')}
+${photoBlock('Photo', 'Dark room, flash on, rear camera. Match the face guide lines, then tap the treated spot and normal skin.')}
 <div class="card"><h2>What happened today</h2><div class="grid2">
 <label class="f">Minutes outside<input id="outdoor" type="number" inputmode="numeric" placeholder="0"></label>
 <label class="f">Sunscreen re-applied${sel('reapply', ['0', '1', '2', '3', '4+'])}</label>
@@ -479,7 +562,7 @@ V.result = () => {
 ${c.img ? `<img src="${c.img}" style="width:100%;border-radius:12px" alt="Tonight's photo">` : ''}
 <h3>1. Your photo</h3>${m ? `<div class="kv"><div><b>Redness vs normal</b><span>+${r1(m.dEI)}</span></div><div><b>Red area</b><span>${Math.round(m.redA)}%</span></div><div><b>Brown vs normal</b><span>+${r1(m.dMI)}</span></div></div>
 <p class="small">Marked spot in the ${m.watch ? where(m) : 'photo'}: ${m.redA > 50 ? 'mostly red' : m.redA > 15 ? 'patchy redness' : 'little redness'}${m.brownA > 30 ? ', with brown areas' : ''}. Brown is ${m.dMI - baseBrown() > 2 ? '<b>above</b>' : 'not above'} your pre-procedure photo.</p>` : '<p class="small muted">No usable photo, so tonight is logged without a measurement.</p>'}
-<h3>2. Versus similar patients</h3>${courseSVG(all, e.t)}<p class="small">${B.where}</p><p class="tiny muted">Group: ${group().name} · patients with outcomes: ${group().n}. Range from published data until there are 5 or more.</p>
+<h3>2. Versus similar patients</h3>${courseSVG(all, e.t)}<p class="small">${B.where}</p><p class="tiny muted">Group: ${group().name} · patients with outcomes: ${group().n} · left out for a blank skin group: ${group().missing}. Range from published data until there are 5 or more.</p>
 <h3>3. What to do</h3>
 <div class="brief"><div><b>Sure?</b><span>${B.conf}</span></div><div><b>Do</b><span>${B.todo}</span></div>${B.adapt ? `<div><b>Adapt</b><span>${B.adapt}</span></div>` : ''}</div>
 ${briefViz(e, all).replace(/<h3>The course so far<\/h3>[\s\S]*$/, '</div>')}
@@ -576,13 +659,15 @@ Day ${todayN()} · status: ${last ? LV[last.lvl][0] : 'no data'} · check-ins: $
 Redness: ${last?.rel != null ? Math.round(last.rel * 100) + '% of day 0 (usual ' + Math.round(last.b.lo * 100) + ' to ' + Math.round(last.b.hi * 100) + '%)' : 'n/a'}
 Brown vs pre-procedure: ${last?.ch.m ? (last.ch.m.dMI - baseBrown() > 0 ? '+' : '') + r1(last.ch.m.dMI - baseBrown()) : 'n/a'}
 Warnings: ${al.length ? al.map(e => 'day ' + e.t + ' ' + LV[e.lvl][0].toLowerCase()).join(', ') : 'none'}
+Skin group: ${skinGroup().label}${skinGroup().why.length ? ' (' + skinGroup().why.join(', ') + ')' : ''}
 Risk factors: ${[p.prior === 'yes' && 'prior PIH' + (p.priorWhat ? ' (' + p.priorWhat + ')' : ''), p.retinoid && 'retinoid', p.photosens && 'sun-sensitising drug', p.hormone && 'hormonal', p.job === 'outdoor' && 'outdoor job'].filter(Boolean).join(', ') || 'none reported'}
 Latest patient note: ${all.filter(e => e.ch.note).slice(-1)[0]?.ch.note || '-'}`;
 }
 
 V.more = () => `<div class="card"><h2>Where the numbers come from</h2><div class="scroll"><table class="tbl"><tr><th>Item</th><th>Basis</th><th>Status</th></tr>${SOURCES.map(s => `<tr><td>${s[0]}</td><td>${s[1]}</td><td>${s[2]}</td></tr>`).join('')}</table></div></div>
+<div class="card"><h2>How we know</h2><p class="small">Before building on these numbers, we checked them on public data: 4,031 phone photos (SCIN) and a US national survey (NHANES). What we found, and what it changed in this app.</p><a class="btn" href="how-we-know.html" target="_blank">Open the data check</a></div>
 <div class="card"><h2>How the AI works</h2><ul class="guide small"><li><b>Photo:</b> turns each pixel into redness and melanin indices and compares them with your own normal skin in the same photo.</li>
-<li><b>Similar patients:</b> groups by procedure, skin type and PIH history, and shows how many real patients sit behind each range.</li>
+<li><b>Similar patients:</b> groups by procedure and skin group (sun reaction, skin colour, ancestry, pigment history), and shows how many real patients sit behind each range and how many were left out for a blank skin group.</li>
 <li><b>Care guide:</b> clinic aftercare plus rules triggered by your profile and tonight's log; each line shows why.</li>
 <li><b>Adapt:</b> checks tonight against yesterday's plan and steps the alert level up or down.</li>
 <li><b>Learn:</b> outcomes recorded at visits update the comparison group.</li></ul></div>
@@ -593,12 +678,12 @@ V.more = () => `<div class="card"><h2>Where the numbers come from</h2><div class
 function loadExample(daysIn) {
   const start = addDays(iso(today0()), -(+daysIn > 0 ? +daysIn : 9));
   S = blank(); S.example = true; S.consent = true; // in memory only; MY is untouched
-  S.profile = { name: 'Example patient', age: '40s', sex: 'male', nation: 'Korea', eth: 'East Asian', job: 'mixed', prior: 'no', selfType: 'Combination' };
+  S.profile = { name: 'Example patient', age: '40s', sex: 'male', nation: 'Korea', eth: 'East Asian', job: 'mixed', prior: 'no', melasma: 'no', acneMarks: 'no', selfType: 'Combination' };
   S.habits = { sun: '1', outdoor: '1', workout: '2', sauna: '1', drinks: '3-6', sleepH: '6', hat: 'Rarely', makeup: 'No', actives: ['none'] };
   S.baseline = { m: { dEI: 1.2, dMI: 3.0 }, sim: true };
   S.clinic = {
     example: true, name: 'Example clinic', date: start, kind: 'toning', visitDay: 14, session: '1 of a planned course',
-    dx: 'Freckles and lentigines, both cheeks', fitz: 'III (example data)',
+    dx: 'Freckles and lentigines, both cheeks', skin: { sun: 3, monk: 4 },
     rows: [{ name: 'Pico toning (PicoPlus)', medium: 'Nd:YAG', wl: '1064 nm', pulse: 'Picosecond', spot: '8 mm', fluence: '0.85 J/cm²', rate: '10 Hz', energy: '427 mJ', shots: '2000' }],
     settingsNote: 'Example data: settings from the real course, shown here as one session. Pulse energy = fluence × spot area (8 mm round spot = 0.50 cm²).',
     notes: 'The real case had about 5 sessions of this setting, 2 weeks apart.',
@@ -635,7 +720,7 @@ const ACT = {
   reset() { if (!confirmErase()) return; MY = blank(); S = MY; save(); go('welcome'); },
   consentNext() { if (!$('#consent').checked) return toast('Please agree to continue'); S.consent = true; go('p1'); },
   p1() {
-    S.profile = { name: val('name'), age: val('age'), sex: val('sex'), nation: val('nation'), eth: val('eth'), job: val('job'), prior: val('prior'), priorWhat: val('priorWhat'),
+    S.profile = { name: val('name'), age: val('age'), sex: val('sex'), nation: val('nation'), eth: val('eth'), job: val('job'), prior: val('prior'), priorWhat: val('priorWhat'), melasma: val('melasma'), acneMarks: val('acneMarks'),
       retinoid: $('#retinoid').checked, photosens: $('#photosens').checked, hormone: $('#hormone').checked, meds: val('meds'),
       meno: val('meno'), preg: val('preg'), lastPeriod: val('lastPeriod'), cycle: val('cycle'), selfType: chipsOn('selfType')[0] };
     if (!S.profile.age || !S.profile.sex) return toast('Age and sex are needed for the comparison group');
@@ -645,7 +730,7 @@ const ACT = {
   baseline() { if (!CAP?.a) return toast('Take the photo and tap twice'); S.baseline = { img: thumb(CAP.c), m: strip(CAP.a), date: iso(today0()) }; go('connect'); },
   skipBase() { go('connect'); },
   link() {
-    S.clinic = { name: 'Example clinic', date: iso(today0()), kind: 'toning', visitDay: 14, session: '1', dx: 'Entered by the clinic', fitz: 'entered by the clinic',
+    S.clinic = { name: 'Example clinic', date: iso(today0()), kind: 'toning', visitDay: 14, session: '1', dx: 'Entered by the clinic', skin: {},
       rows: [{ name: 'Pico toning', medium: 'Nd:YAG', wl: '1064 nm', pulse: 'Picosecond', spot: 'from clinic', fluence: 'from clinic', rate: 'from clinic', energy: 'from clinic', shots: 'from clinic' }], notes: 'Demo link. In use, the settings and the pre-treatment photo come from the clinic chart.', markview: null };
     go('proc');
   },

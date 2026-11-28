@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PIH Guard Evidence</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+@font-face{font-family:"Pretendard";src:local("Pretendard Regular"),local("Pretendard-Regular"),url("fonts/Pretendard-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Pretendard";src:local("Pretendard SemiBold"),local("Pretendard-SemiBold"),url("fonts/Pretendard-SemiBold.woff2") format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Pretendard";src:local("Pretendard Bold"),local("Pretendard-Bold"),url("fonts/Pretendard-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+/* Layout: one reading column like a lab notebook appendix; each finding = question, chart, what it changes in the app */
+:root{
+  /* Radix Colors v3 light (orange, blue, amber). White background, yellow fill lighter than amber-2 */
+  --bg:#ffffff; --surface:#ffffff; --ink:#21201c; --muted:#63635e; --line:#dad9d6; --soft:#f1f0ef;
+  --accent:#0d74ce; --accent-soft:#e6f4fe; --brown:#ec9455; --brown-soft:#ffefd6; --warn:#ec9455; --warn-soft:#ffefd6;
+  --hum:#ec9455; --hum-ink:#cc4e00; --ai:#5eb1ef; --ai-ink:#0d74ce;
+  --data:#e9c162; --data-soft:#fffdf2; --data-ink:#ab6400;
+  --sans:"Pretendard",-apple-system,"Segoe UI",system-ui,sans-serif; color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body,table,summary,button,input,small,svg text{font-family:var(--sans)}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:36px 56px}
+main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1{font-size:1.9rem;line-height:1.2;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:1.25rem;margin:0;text-wrap:balance}
+h3{font-size:1rem;margin:0}
+p{margin:0}
+.lead{color:var(--muted);max-width:64ch}
+.eyebrow{font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+header{display:flex;flex-direction:column;gap:10px}
+section{display:flex;flex-direction:column;gap:14px}
+.sum{display:grid;gap:10px}
+.sum div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:0}
+.sum b{display:block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:2px}
+@media (max-width:560px){.sum div{grid-template-columns:1fr}}
+.q{font-weight:600}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:0;padding:16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.fig svg{width:100%;height:auto;display:block}
+.cap{font-size:.84rem;color:var(--muted)}
+.change{border-left:3px solid var(--accent);padding:4px 0 4px 14px}
+.change b{color:var(--accent)}
+.caveat{font-size:.9rem;color:var(--muted)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:.78rem;color:var(--muted)}
+td.n{text-align:right;white-space:nowrap}
+th.n{text-align:right}
+.ci{color:var(--muted);font-size:.85em}
+details{background:var(--surface);border:1px solid var(--line);border-radius:0;padding:12px 16px}
+summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:10px}
+ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+a{color:var(--accent)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.t-ax{fill:var(--muted);font-size:11px;font-family:var(--sans)}
+.t-lab{fill:var(--ink);font-size:12px;font-family:var(--sans);font-weight:600}
+.t-n{fill:var(--muted);font-size:11px;font-family:var(--sans)}
+.grid{stroke:var(--line);stroke-width:1}
+.cut{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;opacity:.6}
+.whisk{stroke:var(--brown);stroke-width:1.5}
+.box{fill:var(--brown-soft);stroke:var(--brown);stroke-width:1}
+.med{stroke:var(--ink);stroke-width:2.5}
+.bar-a{fill:var(--ai)}
+.bar-b{fill:var(--brown)}
+.dot-a{fill:var(--ai)}
+.dot-b{fill:var(--surface);stroke:var(--warn);stroke-width:2}
+.ci-l{stroke:var(--muted);stroke-width:1.5}
+footer{font-size:.84rem;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+body{word-break:keep-all;overflow-wrap:anywhere}
+.chain-wrap{overflow-x:auto}
+.chain{display:grid;grid-template-columns:repeat(9,minmax(64px,1fr));gap:6px;min-width:640px}
+.chain .ph{font-size:.72rem;font-weight:700;border-top:2px solid currentColor;padding-top:4px;margin:0 2px 2px;text-align:center}
+.ph.hum{color:var(--hum-ink)} .ph.ai{color:var(--ai-ink)}
+.ck{grid-row:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 3px 8px;background:var(--surface);border:1px solid var(--line);border-radius:0;font-size:.78rem;line-height:1.25;text-align:center;color:var(--ink);text-decoration:none;box-shadow:inset 0 3px 0 var(--hum)}
+.ck i{font-style:normal;font-size:.7rem;font-weight:700;color:var(--muted)}
+.ck.ai{box-shadow:inset 0 3px 0 var(--ai)} .ck.ai i{color:var(--ai-ink)}
+.ck.uses{background:var(--data-soft);border:1px solid var(--data)}
+.loop{font-size:.85rem;color:var(--ai-ink);border-left:3px solid var(--ai);padding:2px 0 2px 10px}
+.legend{font-size:.85rem;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
+.legend .sw{display:inline-block;width:14px;height:14px;border-radius:0;vertical-align:-2px;margin-right:2px;background:var(--surface);border:1px solid var(--line)}
+.sw.hum{box-shadow:inset 0 3px 0 var(--hum)} .sw.ai{box-shadow:inset 0 3px 0 var(--ai)} .sw.uses{background:var(--data-soft);border-color:var(--data)}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.steps li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:0;box-shadow:inset 3px 0 0 var(--hum);scroll-margin-top:16px}
+.steps li.ai{box-shadow:inset 3px 0 0 var(--ai)}
+.steps li.uses{background:var(--data-soft);border:1px solid var(--data)}
+.steps li>i{font-style:normal;font-weight:700;font-size:.9rem;color:var(--muted)}
+.steps li.ai>i{color:var(--ai-ink)}
+.steps li div{display:flex;flex-direction:column;gap:2px}
+.steps b small{font-weight:600;font-size:.72rem;margin-left:8px;color:var(--hum-ink)}
+.steps li.ai b small{color:var(--ai-ink)}
+.steps span{font-size:.92rem;line-height:1.6}
+.steps .tags{display:flex;flex-direction:column;gap:4px;align-items:flex-end;margin:0}
+.steps .tag{font-size:.72rem;font-weight:600;color:var(--data-ink);background:var(--surface);border:1px solid var(--data);border-radius:0;padding:1px 8px;text-decoration:none;white-space:nowrap}
+@media (max-width:560px){.steps li{grid-template-columns:20px minmax(0,1fr)}.steps .tags{grid-column:2;flex-direction:row;align-items:center;gap:6px}}
+html{scroll-behavior:smooth}section[id]{scroll-margin-top:16px}
+details>p,details>.scroll,details>ul{margin-top:10px}
+.data{background:var(--surface);border:1px solid var(--line);border-radius:0;padding:16px;display:flex;flex-direction:column;gap:8px}
+.data .dl{font-size:.75rem;font-weight:700;letter-spacing:.06em;color:var(--accent);margin-top:6px}
+.data li b{font-weight:600}
+</style>
+
+
+<style>.back{display:inline-block;margin:16px 0 0;font-size:.9rem}</style>
+</head><body>
+<main><a class="back" href="./">Back to the PIH Guard app</a>
+
+<header>
+  <span class="eyebrow">Week 4 data exploration · Appendix</span>
+  <h1>Can PIH Guard's numbers be trusted?</h1>
+  <p class="lead">I checked the numbers the app will show patients against public data. This page explains what I found and which parts of the app I changed because of it.</p>
+</header>
+
+<section>
+  <h2>What the app does</h2>
+  <p>PIH Guard is for patients in the two weeks after a laser or peel treatment. This is the window when post-inflammatory hyperpigmentation (PIH) either starts or doesn't, and once it sets in it can last for months. The app does more than measure. When it sees an early signal, it gets the patient and the clinic to act while the change can still be reversed.</p>
+  <div class="chain-wrap"><div class="chain">
+    <span class="ph hum" style="grid-column:1/3">Clinic enters</span><span class="ph hum" style="grid-column:3/5">Patient enters</span><span class="ph ai" style="grid-column:5/10">AI decides</span>
+    <a class="ck hum uses" href="#s1"><i>1</i>Skin type</a>
+    <a class="ck hum" href="#s2"><i>2</i>Treatment</a>
+    <a class="ck hum uses" href="#s3"><i>3</i>Photo</a>
+    <a class="ck hum" href="#s4"><i>4</i>Daily log</a>
+    <a class="ck ai uses" href="#s5"><i>5</i>Today</a>
+    <a class="ck ai uses" href="#s6"><i>6</i>Care advice</a>
+    <a class="ck ai" href="#s7"><i>7</i>Recheck</a>
+    <a class="ck ai" href="#s8"><i>8</i>Report</a>
+    <a class="ck ai" href="#s9"><i>9</i>Outcome</a>
+  </div></div>
+  <p class="loop">Outcomes recorded in step 9 become the comparison baseline for the next patient in step 5. The more the app is used, the better "patients like you" gets.</p>
+  <p class="legend"><span><span class="sw hum"></span> Entered by a person (orange bar)</span><span><span class="sw ai"></span> Decided by AI (blue bar)</span><span><span class="sw uses"></span> Yellow box: uses the data checks on this page</span></p>
+  <ol class="steps">
+    <li id="s1" class="hum uses"><i>1</i><div><b>Set the skin type<small>Clinic enters</small></b><span>On the day of treatment, the clinician sets the patient's skin group from four things: the answer to "What happens to your skin after 30 minutes in the sun?", skin colour matched in person on the Monk Skin Tone chart, ancestry, and pigment history (a dark mark that stayed before, melasma, long-lasting acne marks). Sun reaction alone tends to miss PIH risk in Asian and darker skin, which is why it is not used on its own. The app does not guess the group from a photo, and the patient does not pick it alone. This group is the starting point for every comparison that follows.</span></div><p class="tags"><a class="tag" href="#c1">Check 1</a><a class="tag" href="#c2">Check 2</a><a class="tag" href="#ref">Reference</a></p></li>
+    <li id="s2" class="hum"><i>2</i><div><b>Enter the treatment and alert rules<small>Clinic enters</small></b><span>The clinic records the treatment, the device, wavelength and energy, and which session this is. It also takes one photo before treatment. The treatment details decide who counts as "patients like you" in step 5, and they build up into a record of how each treatment heals at this clinic. The clinic also sets, in advance, how much change will trigger an alert. Fixing this before any results come in keeps the rule from drifting to fit the data.</span></div><p class="tags"></p></li>
+    <li id="s3" class="hum uses"><i>3</i><div><b>Take a photo<small>Patient enters</small></b><span>Every night the patient takes one photo of the treated area under the same conditions: lights off, rear camera with flash, about 20 cm away. The app compares the treated spot with the normal skin next to it in the same photo and turns the difference in redness and brownness into numbers.</span></div><p class="tags"><a class="tag" href="#c3">Check 3</a></p></li>
+    <li id="s4" class="hum"><i>4</i><div><b>Log the day<small>Patient enters</small></b><span>With a few taps the patient records time spent outdoors, whether they used sunscreen, whether they picked at a scab, and any stinging or itching. When the numbers change, this log helps explain why.</span></div><p class="tags"></p></li>
+    <li id="s5" class="ai uses"><i>5</i><div><b>Read where today falls<small>AI decides</small></b><span>The app places today's number on the healing curve of patients with the same skin type who had the same treatment at the same wavelength for a similar number of sessions. It tells the patient whether they are settling down as expected or drifting off course. It also shows how many patients went into that average and how many were left out.</span></div><p class="tags"><a class="tag" href="#c2">Check 2</a><a class="tag" href="#c4">Check 4</a></p></li>
+    <li id="s6" class="ai uses"><i>6</i><div><b>Suggest care<small>AI decides</small></b><span>Using today's position and the daily log, the app suggests what extra care is needed now. For example, a darker-skinned patient who spent a long time outdoors gets the strongest sun protection advice. The app also shows how confident it is in that call.</span></div><p class="tags"><a class="tag" href="#ref">Reference</a></p></li>
+    <li id="s7" class="ai"><i>7</i><div><b>Recheck the effect<small>AI decides</small></b><span>A few days later the app looks at the numbers again to see whether the suggested care helped. If things keep getting worse, it alerts the clinic so the patient can be seen sooner. If they are improving, it scales the care back.</span></div><p class="tags"></p></li>
+    <li id="s8" class="ai"><i>8</i><div><b>Report<small>AI decides</small></b><span>The patient sees a chart of their progress and today's tasks. The clinic sees a list of patients with active alerts and each patient's course.</span></div><p class="tags"></p></li>
+    <li id="s9" class="ai"><i>9</i><div><b>Check against the outcome<small>AI decides</small></b><span>Once the skin has healed, the clinic records whether PIH actually developed, and the app checks whether its alerts were right. This patient's course is then added to the comparison curves used in step 5. As patients accumulate, the app learns how a given skin type usually heals after a given treatment, wavelength and number of sessions, and the clinic builds its own outcome data for each treatment.</span></div><p class="tags"></p></li>
+  </ol>
+  <p>For this loop to work, three things have to hold. The skin type has to be set correctly. The number measured from a photo has to be reliable. And the "patients like you" average has to be free of bias. This page is the record of checking those three things with data.</p>
+</section>
+
+<section>
+  <h2>Conclusions</h2>
+  <div class="sum">
+    <div><span><b>Skin type</b>Set by the clinic in person, not from a photo. Sun reaction is one of four inputs, with skin colour, ancestry and pigment history.</span><span><b>Why</b>When skin type was assigned from the skin tone measured in a photo, it matched the dermatologist exactly 27% of the time and within one type 62% of the time. Splitting into just two groups, lighter and darker, gave 66%. The bigger problem is the direction of the errors. Of the people a dermatologist rated as darker skin (types IV to VI), the photo put 61% in the lighter group. That moves high-risk patients into the low-risk group. Moving the cut-off to fit this data as well as possible only reached 67%.</span></div>
+    <div><span><b>Daily number</b>Measure the difference between the treated spot and nearby skin within the same photo, not skin colour itself. Keep the way the photo is taken the same every day.</span><span><b>Why</b>Comparing the 2 or 3 photos uploaded by the same person, skin tone typically differed by 16 ITA degrees. That is larger than the gap between neighbouring skin types (4 to 12), and 68% of people landed in a different skin type band just because the photo changed. Comparing within one photo removed most of the lighting effect (how much the value followed photo brightness dropped from 0.81 to 0.39). But when distance or angle changed, the within-photo value moved again. So the app needs both the within-photo comparison and a fixed way of taking the photo.</span></div>
+    <div><span><b>"Patients like you" average</b>Keep people who left skin type blank, and show how many are missing. Ask about sun reaction instead of a type number.</span><span><b>Why</b>Even among people who did the survey, the share who answered the skin type question fell from 90% for type I to 53% for type VI. Many blanks were not skips. People chose "I don't know" (5 to 8% for types I to III, 47% for type VI). Skin type is defined by how easily you burn, and that is hard to answer if you have never burned. If blanks are dropped, the people at highest risk quietly disappear from the average.</span></div>
+    <div><span><b>Risk groups</b>Keep the split between types I to III and IV to VI. Take the expected PIH rate from treatment studies.</span><span><b>Why</b>The share who reported "darkening" as a symptom was 6.2% for types I to III and 10.7% for IV to VI. Darker skin may simply come with more pigment conditions, so I compared within the same diagnosis, and the 1.7-fold gap remained (eczema 5% vs 14%, psoriasis 5% vs 24%). Still, this is a change the patient noticed, not PIH after a procedure. I use it to justify the split, not to estimate the size of the risk.</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>What I used to check</h2>
+  <p>I used two public datasets. For each one, here is why I picked it, how I used it, and what I did not take at face value. Skin tone is shown as ITA, a measure used in dermatology research where a higher number means lighter skin. Every percentage comes with a 95% confidence interval (small grey text).</p>
+  <div class="data">
+    <h3>SCIN: phone photos of skin from 5,033 people</h3>
+    <p class="dl">Why this dataset</p>
+    <p>Google and Stanford released SCIN in 2024. The app uses photos that patients take at home on their phones, while most public skin image datasets come from clinic cameras or textbook atlases with controlled lighting and framing. SCIN photos were taken by ordinary people in the US on their own phones, and each person has both a dermatologist's skin type rating and their own self-reported skin type. That makes it a rare chance to test the app's photo measurement in conditions close to real use.</p>
+    <p class="dl">How I used it</p>
+    <p>A plain random sample would be mostly lighter skin, leaving only a few dozen people with darker skin. So I sampled evenly, up to 400 people per skin tone level, and downloaded 4,031 photos from 1,966 people. Whenever I report an overall rate, I also give the value reweighted back to SCIN's actual skin type mix. For every photo, I picked out the skin area and measured its tone with the same code the app uses.</p>
+    <p class="dl">What I did not take at face value</p>
+    <ul>
+      <li><b>The dermatologist rating is not treated as the truth.</b> The dermatologists rated the same photos, and most people were rated by only one. So I first measured how often dermatologists agreed with each other, using the 534 people rated by three, and used that as the bar the photo measure has to reach.</li>
+      <li><b>I compared my numbers with the paper.</b> The self-reported skin type distribution matched the paper exactly. The dermatologist distribution was a little different (type II: 33.7% here, 40.2% in the paper). The public files may be a different release, so all results here are based on the public files.</li>
+      <li><b>I looked at the skin detection by eye.</b> In 83 photos I checked, some had background picked up as skin, and some missed very fair skin. I re-ran everything with three different detection rules, and the conclusions did not change.</li>
+      <li><b>People who skipped the whole survey were left out of the response rates.</b> Mixing them with people who skipped only the skin type question would blur the question of why people did not answer.</li>
+      <li><b>I did not draw separate conclusions for Asian participants.</b> There were only 96, so the numbers are unstable.</li>
+    </ul>
+  </div>
+  <div class="data">
+    <h3>NHANES: US national health survey, 3,372 people</h3>
+    <p class="dl">Why this dataset</p>
+    <p>The question the clinic asks to set skin type, "What happens to your skin after 30 minutes in the sun?", is the same as an NHANES survey item. NHANES is designed to represent the US population, so it does not have SCIN's volunteer bias. The same people were also asked about sunscreen use and sunburn, which shows how behaviour differs by skin type.</p>
+    <p class="dl">How I used it</p>
+    <p>I used the 3,372 adults aged 20 to 59 in the 2017 to 2018 cycle who were asked this question. NHANES deliberately oversamples some groups, so instead of counting heads I used the survey weights and design to get the percentages and confidence intervals.</p>
+    <p class="dl">What I did not take at face value</p>
+    <ul>
+      <li><b>Matching the five answers to types I to VI follows the definition, not a measurement.</b> Fitzpatrick skin type is defined by exactly this sun reaction, so I matched them directly. Since this was not checked against photos, the table says "roughly type I" and so on.</li>
+      <li><b>The answers depend on memory.</b> People may report their sunburns and sunscreen use more favourably than they really are.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="c1">
+  <span class="eyebrow">Used in step 1 · Check 1</span>
+  <h2>Can a photo set the skin type?</h2>
+  <p>It would be convenient if the app set skin type automatically from the first photo. So I checked how well the skin tone measured in a photo matches the dermatologist's skin type.</p>
+  <div class="fig">
+    <svg id="f1" viewBox="0 0 700 300" role="img" aria-label="Photo skin tone by dermatologist skin type"></svg>
+    <p class="cap">Spread of photo skin tone (ITA) for each dermatologist-rated skin type. The thick bar holds the middle half, the thin line runs from the 10th to the 90th percentile, and the vertical tick is the median. Dashed lines are the tone category cut-offs used in research.</p>
+  </div>
+  <p>The median goes down step by step as skin type gets darker. But within each type the tone is spread very widely, so the types overlap a lot.</p>
+  <p>As a result, assigning skin type from photo tone matched the dermatologist exactly 27% of the time and within one type 62% of the time. Even with just two groups, lighter (I to III) and darker (IV to VI), it was 66%. The biggest problem is the direction of the errors. Of the people the dermatologist rated as darker skin, the photo put <b>61%</b> <span class="ci">(58 to 65)</span> in the lighter group. That places people at high PIH risk in the low-risk group.</p>
+  <details>
+    <summary>More: how well dermatologists agree with each other, and with patients</summary>
+    <div class="scroll"><table>
+      <tr><th>Who vs who</th><th class="n">Exact match</th><th class="n">Within one type</th><th class="n">Lighter/darker split</th></tr>
+      <tr><td>Photo tone vs dermatologist (1,965 people)</td><td class="n">27.4% <span class="ci">25.5 to 29.4</span></td><td class="n">62.4% <span class="ci">60.2 to 64.5</span></td><td class="n">65.7% <span class="ci">63.5 to 67.7</span></td></tr>
+      <tr><td>Same, reweighted to SCIN's actual skin type mix</td><td class="n">24.0%</td><td class="n">65.3%</td><td class="n">71.5%</td></tr>
+      <tr><td>Dermatologist vs another dermatologist (534 people, 3 pairs each)</td><td class="n">42.1% <span class="ci">39.7 to 44.6</span></td><td class="n">85.8% <span class="ci">84.0 to 87.4</span></td><td class="n">79.9% <span class="ci">77.9 to 81.8</span></td></tr>
+      <tr><td>Self-report vs dermatologist (1,935 people)</td><td class="n">31.8% <span class="ci">29.8 to 33.9</span></td><td class="n">73.4% <span class="ci">71.4 to 75.3</span></td><td class="n">-</td></tr>
+      <tr><td>Monk skin tone, US raters vs India raters (5,004 people)</td><td class="n">40.1% <span class="ci">38.8 to 41.5</span></td><td class="n">83.6% <span class="ci">82.6 to 84.6</span></td><td class="n">-</td></tr>
+    </table></div>
+    <p>Even dermatologists often disagreed when working from photos alone. When at least one of two dermatologists rated someone as darker skin, the other rated them as lighter skin 55% of the time. Setting skin type from a photo is hard for people too.</p>
+    <p>Moving the lighter/darker cut-off to fit this data as well as possible only reached 67%. An earlier study (Groh 2021, clinical atlas photos) found similar within-one-type agreement of 53 to 70%.</p>
+  </details>
+  <p class="change"><b>So the app</b> does not set skin type from a photo. The clinic sees the patient in person and records sun reaction, skin colour on the Monk chart, ancestry and pigment history, and the skin group comes from all four. The patient does not choose it alone either.</p>
+</section>
+
+<section id="c2">
+  <span class="eyebrow">Used in steps 1 and 5 · Check 2</span>
+  <h2>Who doesn't answer the skin type question?</h2>
+  <p>The app's "patients like you" average is grouped by skin type. To see whether it is safe to just drop people with no skin type, I looked at who did not answer.</p>
+  <div class="fig">
+    <svg id="f3" viewBox="0 0 700 250" role="img" aria-label="Answer rate and don't know rate by skin type"></svg>
+    <p class="cap">Filled dots: share who answered the skin type question. Open dots: share who chose "I don't know". Grouped by dermatologist-rated skin type. To keep out people who skipped the whole survey, only the 1,920 who answered age and sex are included.</p>
+  </div>
+  <p>Close to 90% of people with lighter skin (types I to III) answered, but only about half of types V and VI did. Many of those who did not answer had not simply skipped the question. They chose "I don't know": 5 to 8% for types I to III, and 47% for type VI.</p>
+  <p>Fitzpatrick skin type is based on how easily you burn in the sun. People with darker skin often have never had a sunburn, so the question is hard to answer. If the non-answers are dropped, darker skin drops out of the average.</p>
+  <p class="change"><b>So the app</b> shows how many people in each group did not answer whenever it shows a "patients like you" average. When the clinic sets skin type, it also avoids asking for a number from I to VI and asks a plain question like "What happens to your skin after 30 minutes in the sun?"</p>
+</section>
+
+<section id="ref">
+  <span class="eyebrow">Used in steps 1 and 6 · Reference</span>
+  <h2>What the sun reaction question tells us</h2>
+  <p>The question the clinic asks to set skin type, "What happens to your skin after 30 minutes in the sun?", is the question that defines Fitzpatrick skin type. Here is how the answer lines up with everyday sun protection in the US national health survey.</p>
+  <div class="scroll"><table>
+    <tr><th>After 30 minutes in the sun</th><th class="n">Share of adults</th><th class="n">Sunscreen always or mostly</th><th class="n">Never uses sunscreen</th><th class="n">Sunburn in past year</th></tr>
+    <tr><td>Blisters (roughly type I)</td><td class="n">2.5%</td><td class="n">51% <span class="ci">41 to 61</span></td><td class="n">12% <span class="ci">3 to 21</span></td><td class="n">54% <span class="ci">36 to 73</span></td></tr>
+    <tr><td>Severe burn and peeling (II)</td><td class="n">11.8%</td><td class="n">45% <span class="ci">36 to 55</span></td><td class="n">18% <span class="ci">12 to 24</span></td><td class="n">77% <span class="ci">71 to 83</span></td></tr>
+    <tr><td>Mild burn, then tan (III)</td><td class="n">30.7%</td><td class="n">30% <span class="ci">26 to 35</span></td><td class="n">16% <span class="ci">12 to 20</span></td><td class="n">63% <span class="ci">59 to 67</span></td></tr>
+    <tr><td>No burn, just darkens (IV)</td><td class="n">22.2%</td><td class="n">21% <span class="ci">16 to 26</span></td><td class="n">34% <span class="ci">29 to 40</span></td><td class="n">38% <span class="ci">31 to 44</span></td></tr>
+    <tr><td>No change (V to VI)</td><td class="n">32.7%</td><td class="n">16% <span class="ci">13 to 20</span></td><td class="n">46% <span class="ci">42 to 50</span></td><td class="n">23% <span class="ci">20 to 27</span></td></tr>
+  </table></div>
+  <p>The higher the PIH risk, the less people use sunscreen. One in three people who say their skin "just darkens" never use sunscreen. Since they don't burn, it is easy for them to think they don't need it.</p>
+  <p class="change"><b>So the app</b> gives this group the strongest sun protection advice and tells them why: the sunscreen is for pigment, not for sunburn.</p>
+</section>
+
+<section id="c3">
+  <span class="eyebrow">Used in step 3 · Check 3</span>
+  <h2>Is the number from a photo reliable?</h2>
+  <p>Each night the app gets its number from a single photo. If that number moves depending on how the photo was taken, there is no way to tell whether a rise means the skin changed or the photo did. In SCIN, 1,195 people uploaded 2 or 3 photos, so I looked at how much skin tone differs between photos of the same person.</p>
+  <div class="fig">
+    <svg id="f2" viewBox="0 0 700 220" role="img" aria-label="Spread between photos of the same person vs gap between skin types"></svg>
+    <p class="cap">Blue bar: difference in skin tone between photos of the same person (median). Orange bars: difference in skin tone between neighbouring skin types.</p>
+  </div>
+  <p>Photos of the same person typically differed by 16 degrees of ITA. That is more than the gap between neighbouring skin types (4 to 12). In 68% of people, a different photo alone moved them into a different skin type band. The darker the skin, the bigger the swings.</p>
+  <p>The app was already designed to compare the treated spot with nearby skin in the same photo, rather than use skin colour itself. The idea was that the lighting is the same within one photo, so lighting differences should cancel out. A rough test of this with SCIN showed it is only half right.</p>
+  <ul>
+    <li>Lighting differences did cancel out. When a photo came out brighter, skin colour itself followed almost one for one (correlation 0.81), while the within-photo value followed much less (0.39).</li>
+    <li>But the value was thrown off by framing. In SCIN, each person's photos were taken close up, at an angle and from further away, and the within-photo value changed with how much of the frame the lesion filled.</li>
+  </ul>
+  <details>
+    <summary>More: checking whether skin was detected wrongly</summary>
+    <p>I looked directly at the skin areas the app's code picked out in 83 photos. About 10 had background such as walls, grass or car seats picked up as skin, and about 8 missed very fair skin. To see whether this changes the results, I re-measured everything with three other detection rules.</p>
+    <div class="scroll"><table id="sensT"></table></div>
+    <p class="cap" id="sensNote"></p>
+  </details>
+  <p class="change"><b>So the app</b> uses only the difference within the same photo, not skin colour itself, and keeps the framing the same every day: a dark room, flash, rear camera, about 20 cm away, comparing the same treated spot with the same nearby skin each time. SCIN does not mark where the lesion is, so whether this actually reduces the swings has to be confirmed separately with clinic photos where the location is marked.</p>
+</section>
+
+<section id="c4">
+  <span class="eyebrow">Used in step 5 · Check 4</span>
+  <h2>Should darker skin be its own risk group?</h2>
+  <p>The app splits "patients like you" into lighter skin (I to III) and darker skin (IV to VI). To see whether that split means something in real data, I looked at how often SCIN participants reported "darkening" as a symptom, by skin type.</p>
+  <div class="fig">
+    <svg id="f4" viewBox="0 0 700 230" role="img" aria-label="Share reporting darkening by skin type"></svg>
+    <p class="cap">Share who reported "darkening" as a symptom, by dermatologist-rated skin type, 4,370 people. Vertical lines are 95% confidence intervals.</p>
+  </div>
+  <p>It was 6.2% <span class="ci">(5.4 to 7.1)</span> for lighter skin and 10.7% <span class="ci">(9.1 to 12.6)</span> for darker skin. Darker skin might just come with more pigment conditions to begin with, so I compared again within the same diagnosis. The gap barely changed (1.7-fold). It was 5% vs 14% for eczema and 5% vs 24% for psoriasis, with no difference for hives.</p>
+  <p class="caveat">Note that "darkening" here is any change the patient noticed, from any skin problem. It is not PIH after a procedure, so it supports the split but does not tell us how big the risk is.</p>
+  <p class="change"><b>So the app</b> keeps the split between lighter and darker skin. The expected PIH rates it shows patients come from treatment studies, not from SCIN.</p>
+</section>
+
+<details>
+  <summary>Limitations</summary>
+  <ul>
+    <li>There is no colorimeter ground truth. The dermatologist skin type is also a judgment made from the same photos.</li>
+    <li>SCIN participants are US search users (1,873 White, 298 Black, 290 Hispanic, 96 Asian). Most of my patients are East Asian. Among 64 Asian participants, self-report matched the dermatologist exactly 17% of the time, but the group is too small to draw a conclusion.</li>
+    <li>Only 68 people are type VI, so the numbers at the dark end have wide confidence intervals.</li>
+    <li>The photos mix lesions and many body sites. Restricting to face and neck gave the same results.</li>
+    <li>SCIN has no procedures, no follow-up and no PIH outcomes. I tested how the app measures, but not whether its alerts are right.</li>
+  </ul>
+</details>
+
+<details>
+  <summary>Checking against the SCIN paper</summary>
+  <ul>
+    <li>The self-reported skin type shares matched the paper's table to two decimal places.</li>
+    <li>The dermatologist skin type shares did not match (type II: 33.7% in the public data, 40.2% in the paper). I could not find the reason. The paper may have counted photos rather than people.</li>
+    <li>The paper does not report agreement between self-report and dermatologists, or between raters. I calculated the agreement figures above myself.</li>
+    <li>Most people were rated by one dermatologist (3,707 people). 534 people were rated by three.</li>
+  </ul>
+</details>
+
+<details>
+  <summary>Sources and code</summary>
+  <ul>
+    <li>SCIN data: <a href="https://github.com/google-research-datasets/scin">github.com/google-research-datasets/scin</a></li>
+    <li>SCIN paper: Ward et al., JAMA Network Open 2024, <a href="https://jamanetwork.com/journals/jamanetworkopen/fullarticle/2826506">article</a>, <a href="https://arxiv.org/html/2402.18545v1">supplementary tables (preprint)</a></li>
+    <li>NHANES 2017 to 2018: <a href="https://wwwn.cdc.gov/nchs/nhanes/continuousnhanes/default.aspx?BeginYear=2017">CDC</a></li>
+    <li>Earlier study comparing photo tone and skin type: Groh et al. 2021, <a href="https://arxiv.org/abs/2104.09957">Fitzpatrick 17k</a></li>
+    <li>Code: measure.py (photo measurement), analyze.py and robust.py (statistics), nhanes_ci.py (survey-weighted confidence intervals)</li>
+  </ul>
+</details>
+
+<footer>
+  <p>SCIN data is used with attribution to Google and Stanford under the SCIN Data Use License. No photos are shown on this page.</p>
+</footer>
+</main>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+function el(svg,tag,attrs,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;svg.appendChild(e);return e}
+const ROMAN=['','I','II','III','IV','V','VI'];
+
+/* Fig 1: ITA range plot */
+(function(){
+  const s=document.getElementById('f1'),D={1:[28.2,47.2,61.4,72.7,79.0,334],2:[24.4,39.4,52.9,67.7,75.3,399],3:[15.8,32.2,48.8,63.2,72.8,400],4:[2.7,23.9,38.7,54.6,66.3,400],5:[-15.4,11.2,31.0,48.3,61.6,364],6:[-58.2,-32.0,18.7,38.7,56.7,68]};
+  const L=90,R=640,lo=-60,hi=85,X=v=>L+(v-lo)/(hi-lo)*(R-L),top=40,row=36;
+  [-60,-30,0,30,60].forEach(v=>{el(s,'line',{x1:X(v),x2:X(v),y1:top-6,y2:top+row*6,class:'grid'});el(s,'text',{x:X(v),y:top+row*6+16,'text-anchor':'middle',class:'t-ax'},v+'°')});
+  el(s,'text',{x:(L+R)/2,y:top+row*6+34,'text-anchor':'middle',class:'t-ax'},'Photo ITA (higher = lighter)');
+  [55,41,28,10,-30].forEach(v=>el(s,'line',{x1:X(v),x2:X(v),y1:top-6,y2:top+row*6,class:'cut'}));
+  [['Very light',70],['Light',48],['Intermediate',34.5],['Tan',19],['Brown',-10],['Dark',-45]].forEach(([t,v])=>el(s,'text',{x:X(v),y:top-12,'text-anchor':'middle',class:'t-ax'},t));
+  for(let k=1;k<=6;k++){const d=D[k],y=top+row*(k-1)+row/2;
+    el(s,'text',{x:L-50,y:y+4,class:'t-lab'},'Type '+ROMAN[k]);
+    el(s,'line',{x1:X(d[0]),x2:X(d[4]),y1:y,y2:y,class:'whisk'});
+    el(s,'rect',{x:X(d[1]),y:y-8,width:X(d[3])-X(d[1]),height:16,class:'box'});
+    el(s,'line',{x1:X(d[2]),x2:X(d[2]),y1:y-10,y2:y+10,class:'med'});
+    el(s,'text',{x:R+8,y:y+4,class:'t-n'},'n='+d[5]);}
+})();
+
+/* Fig 2: spread vs gaps */
+(function(){
+  const s=document.getElementById('f2'),rows=[['Same person, 2 photos',16.4,'a'],['Type I vs II',8.5,'b'],['II vs III',4.1,'b'],['III vs IV',10.1,'b'],['IV vs V',7.7,'b'],['V vs VI',12.3,'b']];
+  const L=170,R=640,X=v=>L+v/20*(R-L),top=14,row=28;
+  [0,5,10,15,20].forEach(v=>{el(s,'line',{x1:X(v),x2:X(v),y1:top,y2:top+row*rows.length,class:'grid'});el(s,'text',{x:X(v),y:top+row*rows.length+16,'text-anchor':'middle',class:'t-ax'},v+'°')});
+  rows.forEach(([t,v,c],i)=>{const y=top+row*i+row/2;el(s,'text',{x:L-10,y:y+4,'text-anchor':'end',class:'t-lab'},t);
+    el(s,'rect',{x:L,y:y-8,width:X(v)-L,height:16,class:'bar-'+c});el(s,'text',{x:X(v)+6,y:y+4,class:'t-n'},v+'°')});
+  el(s,'text',{x:(L+R)/2,y:top+row*rows.length+34,'text-anchor':'middle',class:'t-ax'},'ITA difference (degrees)');
+})();
+
+/* Fig 3: answer rate and don't know */
+(function(){
+  const s=document.getElementById('f3');
+  const A={1:[90.4,84.6,94.2,146],2:[90.8,88.5,92.7,737],3:[88.5,85.7,90.8,599],4:[73.0,67.6,77.8,285],5:[56.7,48.3,64.8,134],6:[52.6,31.7,72.7,19]};
+  const U={1:[7.5,4.3,13.0],2:[5.4,4.0,7.3],3:[8.2,6.2,10.7],4:[24.2,19.6,29.5],5:[35.8,28.2,44.2],6:[47.4,27.3,68.3]};
+  const L=60,R=660,T=14,B=200,Y=v=>B-v/100*(B-T),X=k=>L+(k-0.5)/6*(R-L);
+  [0,25,50,75,100].forEach(v=>{el(s,'line',{x1:L,x2:R,y1:Y(v),y2:Y(v),class:'grid'});el(s,'text',{x:L-8,y:Y(v)+4,'text-anchor':'end',class:'t-ax'},v+'%')});
+  for(let k=1;k<=6;k++){const x=X(k);
+    el(s,'line',{x1:x-7,x2:x-7,y1:Y(A[k][1]),y2:Y(A[k][2]),class:'ci-l'});el(s,'circle',{cx:x-7,cy:Y(A[k][0]),r:5.5,class:'dot-a'});
+    el(s,'line',{x1:x+7,x2:x+7,y1:Y(U[k][1]),y2:Y(U[k][2]),class:'ci-l'});el(s,'circle',{cx:x+7,cy:Y(U[k][0]),r:5,class:'dot-b'});
+    el(s,'text',{x:x,y:B+18,'text-anchor':'middle',class:'t-lab'},'Type '+ROMAN[k]);el(s,'text',{x:x,y:B+34,'text-anchor':'middle',class:'t-n'},'n='+A[k][3]);}
+})();
+
+/* Fig 4: darkening */
+(function(){
+  const s=document.getElementById('f4');
+  const D={1:[5.7,3.7,8.7,334],2:[6.3,5.1,7.6,1471],3:[6.2,5.0,7.6,1392],4:[8.6,6.8,10.9,741],5:[15.1,11.8,19.2,364],6:[10.3,5.1,19.8,68]};
+  const L=60,R=660,T=14,B=180,Y=v=>B-v/25*(B-T),X=k=>L+(k-0.5)/6*(R-L);
+  [0,5,10,15,20,25].forEach(v=>{el(s,'line',{x1:L,x2:R,y1:Y(v),y2:Y(v),class:'grid'});el(s,'text',{x:L-8,y:Y(v)+4,'text-anchor':'end',class:'t-ax'},v+'%')});
+  for(let k=1;k<=6;k++){const x=X(k),d=D[k];
+    el(s,'rect',{x:x-18,y:Y(d[0]),width:36,height:B-Y(d[0]),class:k>=4?'bar-b':'bar-a'});
+    el(s,'line',{x1:x,x2:x,y1:Y(d[1]),y2:Y(d[2]),class:'ci-l'});
+    el(s,'text',{x:x,y:B+18,'text-anchor':'middle',class:'t-lab'},'Type '+ROMAN[k]);el(s,'text',{x:x,y:B+34,'text-anchor':'middle',class:'t-n'},d[0]+'% · n='+d[3]);}
+})();
+
+/* Sensitivity table: filled from measured values */
+const SENS=[
+  ['App rule, whole photo (results above)','-0.41 <span class="ci">-0.45 to -0.38</span>','65.7%','61.4%','16.4°'],
+  ['App rule, centre half of photo only','-0.41 <span class="ci">-0.45 to -0.37</span>','66.0%','55.3%','18.3°'],
+  ['Wider rule that also catches very fair skin','-0.38 <span class="ci">-0.42 to -0.35</span>','65.5%','65.1%','16.1°'],
+  ['Wider rule, centre half only','-0.39 <span class="ci">-0.43 to -0.36</span>','65.7%','57.4%','19.0°']];
+const SENS_NOTE='All four rules give the same picture: a weak link between photo tone and skin type, about two thirds agreement on the lighter/darker split, more than half of types IV to VI missed, and 16 to 19 degrees of swing between photos. Skin detection errors exist but do not drive the results.';
+(function(){
+  const t=document.getElementById('sensT');if(!SENS){t.innerHTML='<tr><td>Re-measurement running.</td></tr>';return}
+  t.innerHTML='<tr><th>Skin detection rule</th><th class="n">ρ with dermatologist</th><th class="n">Lighter/darker agreement</th><th class="n">IV to VI missed</th><th class="n">Same-person swing</th></tr>'+
+    SENS.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td></tr>`).join('');
+  document.getElementById('sensNote').textContent=SENS_NOTE;
+})();
+</script>
+
+
+</body></html>
