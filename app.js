@@ -60,7 +60,8 @@ function skinGroup() {
 }
 const TH = { red: 2, brown: 4 }; // per-pixel thresholds (index units), fixed before looking at outcomes
 const SOURCES = [
-  ['Skin group', 'Clinic records sun reaction, skin colour (Monk scale, in clinic light), ancestry and pigment history. Not set from phone photos (checked on 4,031 SCIN photos)', 'Draft rule, clinic confirms'],
+  ['Skin group', 'Clinic records sun reaction, skin colour (Monk scale, in clinic light), ancestry and pigment history. Not set from phone photos (checked on 4,031 SCIN photos)', 'Proposed rule, not yet validated'],
+  ['Rate in studies', 'Literature review of 1064 nm toning: 17 studies met the criteria, 12 in Asian skin (295 patients). Crude pooled rate, not a meta-analysis', 'Published studies'],
   ['Sun habits by sun reaction', 'NHANES 2017-18, 3,372 US adults, survey-weighted with 95% CI', 'Public data'],
   ['Similar-patient range', 'Published ranges per procedure type; replaced by real patients once 5 or more similar patients have outcomes', 'Assumption, being checked'],
   ['Redness and brown indices', 'Log ratio of red/green and of red reflectance, relative to your own normal skin in the same photo (Dawson-type indices)', 'Literature method'],
@@ -405,8 +406,9 @@ function skinCard() {
 <tr><td>Pigment history</td><td>Your answers, checked by the clinician</td><td>Dark mark before: ${yn(p.prior)} · melasma: ${yn(p.melasma)} · acne marks: ${yn(p.acneMarks)}</td></tr></table>
 <div class="brief"><div><b>Group</b><span><b>${g.label}</b>${g.why.length ? ': ' + g.why.join(', ') + '.' : '. None of the four factors applies.'}</span></div>
 ${k.sun && +k.sun <= 3 && g.high ? `<div><b>Note</b><span>Sun reaction alone would put you in the usual-risk group. The other factors are why you are not.</span></div>` : ''}</div>
+<div class="brief"><div><b>In studies</b><span>Published studies of 1064 nm toning in Asian skin: dark marks after treatment in 0 to 33% of patients (12 studies, 295 patients, about 6% when pooled). No study has split this by skin type yet. This is what studies saw, not a prediction for you.</span></div></div>
 <details class="care"><summary>Why not from a photo?</summary><p class="small">We tested this on 4,031 phone photos from 1,966 people (SCIN, Google and Stanford). Skin type read from photo lightness matched the dermatologist only 27% of the time, and 61% of people the dermatologist saw as darker skin (IV to VI) came out as lighter skin. Two photos of the same person also differed by more than one skin type step. So your skin group is set in person.</p><a class="small" href="how-we-know.html" target="_blank">How we know: full data check</a></details>
-<p class="tiny muted">Draft rule for this prototype: any one factor means higher risk. The clinic can change the group.</p></div>`;
+<p class="tiny muted">Proposed rule, not yet validated: any one factor means higher risk. No validated tool predicts dark marks after laser in Asian skin, so the clinic can change the group.</p></div>`;
 }
 /* where you sit among US adults with the same sun reaction (NHANES) */
 function popCard() {
