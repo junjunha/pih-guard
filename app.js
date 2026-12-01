@@ -63,7 +63,7 @@ const SOURCES = [
   ['Skin group', 'Clinic records sun reaction, skin colour (Monk scale, in clinic light), ancestry and pigment history. Not set from phone photos (checked on 4,031 SCIN photos)', 'Proposed rule, not yet validated'],
   ['Rate in studies', 'Literature review of 1064 nm toning: 17 studies met the criteria, 12 in Asian skin (295 patients). Crude pooled rate, not a meta-analysis', 'Published studies'],
   ['Sun habits by sun reaction', 'NHANES 2017-18, 3,372 US adults, survey-weighted with 95% CI', 'Public data'],
-  ['Similar-patient range', 'Published ranges per procedure type; replaced by real patients once 5 or more similar patients have outcomes', 'Assumption, being checked'],
+  ['Similar-patient range', 'Working assumption per procedure type, from clinic experience and textbook healing timelines; replaced by real patients once 5 or more similar patients have outcomes', 'Assumption, being checked'],
   ['Redness and brown indices', 'Log ratio of red/green and of red reflectance, relative to your own normal skin in the same photo (Dawson-type indices)', 'Literature method'],
   ['Strict sunscreen after laser', 'Review of post-laser sunscreen use; Asian cohorts had fewer PIH cases', 'Literature'],
   ['Pause retinoids around laser', 'Clinic practice, a few days before and after', 'Weak evidence'],
@@ -202,15 +202,15 @@ function briefing(e, all) {
   let where;
   if (e.rel == null) where = `Day ${n}. No usable photo today.`;
   else if (n === 0) where = `Day 0. Redness is ${r1(e.ch.m.dEI)} above your normal skin. This is your starting point.`;
-  else where = `Day ${n}. Redness is at ${Math.round(e.rel * 100)}% of day 0. Similar patients are usually at ${Math.round(b.lo * 100)} to ${Math.round(b.hi * 100)}% by now.`;
+  else where = `Day ${n}. Redness is at ${Math.round(e.rel * 100)}% of day 0. The expected range by now is ${Math.round(b.lo * 100)} to ${Math.round(b.hi * 100)}% (working assumption until 5 or more real patients).`;
   if (e.ch.m && n >= 3) where += ` Brown ${e.ch.m.dMI - baseBrown() > 2 ? '<b>is rising above</b>' : 'is at or below'} your pre-procedure level.`;
-  const conf = e.ch.q?.length ? 'Low: photo quality issue (' + e.ch.q[0] + ')' : e.gap > (e.t > S.clinic.visitDay ? 4 : 2) ? `Low: ${e.gap - 1} days missing before this check-in` : grp.n < 5 ? `Medium: range from published data; ${grp.n} similar patient${grp.n === 1 ? '' : 's'} with outcomes so far` : 'High';
+  const conf = e.ch.q?.length ? 'Low: photo quality issue (' + e.ch.q[0] + ')' : e.gap > (e.t > S.clinic.visitDay ? 4 : 2) ? `Low: ${e.gap - 1} days missing before this check-in` : grp.n < 5 ? `Medium: expected range is a working assumption; ${grp.n} similar patient${grp.n === 1 ? '' : 's'} with outcomes so far` : 'High';
   const todo = e.lvl === 'crit' ? 'Share today\'s report with your clinic. They have been notified and may bring your visit forward.' : e.lvl === 'watch' ? 'Follow the care guide closely. Check in again tomorrow at the same time.' : e.lvl === 'hold' ? 'Retake the photo in a dark room with flash.' : (n >= S.clinic.visitDay && S.clinic.follow === 'none') ? `Keep going. Next check-in in 3 days (day ${n + 3}).` : n >= S.clinic.visitDay ? 'Visit day: tell the app whether you had another treatment.' : `Keep going. Next check-in tomorrow. Clinic visit on day ${S.clinic.visitDay}.`;
   let adapt = null; const i = all.indexOf(e), p = i > 0 ? all[i - 1] : null;
   if (p && p.rel != null && e.rel != null && (p.lvl === 'watch' || p.lvl === 'crit')) {
     const better = (e.rel - e.b.hi) < (p.rel - p.b.hi) && !(e.brownUp && !p.brownUp);
     const followed = (+e.ch.life?.reapply || 0) >= 2 || (+e.ch.life?.outdoor || 0) < 60;
-    adapt = better ? `Yesterday's plan seems to help: closer to the usual range${followed ? ', and you kept the sun plan' : ''}. Level steps down if this holds.` : `Not better yet${followed ? ' even with the plan' : ' and the sun plan was not kept'}. Level steps up.`;
+    adapt = better ? `Yesterday's plan seems to help: closer to the expected range${followed ? ', and you kept the sun plan' : ''}. Level steps down if this holds.` : `Not better yet${followed ? ' even with the plan' : ' and the sun plan was not kept'}. Level steps up.`;
   }
   return { where, conf, todo, adapt };
 }
@@ -238,9 +238,9 @@ V.welcome = () => `
 <ul class="dash small"><li>Set it up <b>before</b> your procedure</li><li>Your clinic sends the treatment details</li><li>Each night: one flash photo and a 30-second check</li><li>The app shows where you are in the healing course</li><li>What to change in daily care, and when to contact your clinic</li></ul>
 <button data-go="guide">${MY.consent ? 'Continue my setup' : 'Get started'}</button></div>
 <div class="card path expath"><span class="sec">Demo</span><h2>See an example patient</h2>
-<ul class="dash small"><li>A full course, already filled in</li><li>Real clinic photos from one consented case</li><li>Nightly check-ins are simulated</li><li>Opens with an orange bar; your own data is not touched</li><li>Tap <b>Exit to my app</b> or the logo to come back</li></ul>
+<ul class="dash small"><li>One real toning case, filled in from day 0 to the day 14 visit</li><li>Clinic photos are real, used with the patient's consent</li><li>Nightly check-ins are simulated</li><li>Your own data stays untouched</li></ul>
 <div class="imgs ba"><figure><img src="assets/case_before.jpg" alt="Before"><figcaption>Before the course</figcaption></figure><figure><img src="assets/case_after.jpg" alt="After"><figcaption>After the course</figcaption></figure></div>
-<div class="row navrow"><button class="exbtn" data-act="example">Day 9 (mid-course)</button><button class="exbtn ghost" data-act="example14">Day 14 (visit)</button></div></div>`;
+<div class="row navrow"><button class="exbtn" data-act="example">Open day 9<br>(mid-course)</button><button class="exbtn ghost" data-act="example14">Open day 14<br>(clinic visit)</button></div></div>`;
 
 V.guide = () => `
 <p class="stepno muted small">Step 1 of 5 · How it works</p>
@@ -269,7 +269,7 @@ V.guide_after = async () => {
   $('#exNums').innerHTML = `<div><b>Redness vs normal</b><span>+${r1(a.dEI)}</span></div><div><b>Red area</b><span>${Math.round(a.redA)}%</span></div><div><b>Brown area</b><span>${Math.round(a.brownA)}%</span></div>`;
   $('#exBrief').innerHTML = `<div><b>Where</b><span>A red patch with brown edges in the ${where(a)}. Redness is well above the normal skin next to it.</span></div>
 <div><b>Sure?</b><span>Photo quality ${a.issues.length ? 'low: ' + a.issues[0].replace(/\.$/, '') : 'OK'}. Example only: this photo has no day 0 to compare with.</span></div>
-<div><b>Do</b><span>If this were day 14 after toning, redness this strong is outside the usual range: the app would ask you to share your report with the clinic.</span></div>
+<div><b>Do</b><span>If this were day 14 after toning, redness this strong is outside the expected range: the app would ask you to share your report with the clinic.</span></div>
 <div><b>Care</b><span>Strict sunscreen, no heat, no picking, no retinoids until your clinic has looked.</span></div>`;
 };
 
@@ -438,7 +438,7 @@ ${popCard()}
 <figure>${c.markview ? `<img src="${c.markview}" alt="Clinic pre-treatment photo">` : '<div class="muted small" style="padding:20px 0">Your clinic\'s photo appears here</div>'}<figcaption>Clinic pre-treatment photo (Markview) ${c.example ? '<span class="tag real">real case</span>' : ''}</figcaption></figure>
 <figure>${S.baseline?.img ? `<img src="${S.baseline.img}" alt="Your baseline">` : `<div class="muted small" style="padding:20px 0">${S.baseline ? 'Numbers only (simulated)' : 'Not taken'}</div>`}<figcaption>Your own flash photo before the procedure</figcaption></figure></div></div>
 <div class="card"><h3>Alert rules set before treatment</h3><p class="small muted">The clinic fixed these before any photo was taken, so nobody moves the goalposts later.</p>
-<ul class="guide small"><li><b>Watch</b>: redness above the usual range for that day, or brown more than 2 units above your pre-procedure photo, or stinging or itching 2 of 3.</li>
+<ul class="guide small"><li><b>Watch</b>: redness above the expected range for that day, or brown more than 2 units above your pre-procedure photo, or stinging or itching 2 of 3.</li>
 <li><b>Contact clinic</b>: either of the first two on two check-ins in a row, or symptoms 3 of 3. The clinic is told and may bring the visit forward.</li>
 <li><b>Hold</b>: poor photo or 2+ days missing. The app says it is not sure instead of guessing.</li>
 <li><b>After the visit</b>: on day ${c.visitDay} the clinic records the outcome. New treatment: a new daily course starts. No new treatment: check-ins every 3 days until day 28, since PIH can appear weeks after healing.</li></ul></div>
@@ -461,7 +461,7 @@ ${val != null ? `<circle cx="${X(val)}" cy="22" r="8" fill="var(--ink)" stroke="
 function briefViz(e, all) {
   if (!e) return '';
   const b0 = baseBrown(), dB = e.ch.m ? e.ch.m.dMI - b0 : null, L = e.ch.life || {}, F = e.ch.feel || {};
-  const red = e.rel != null && e.t > 0 ? gauge({ title: 'Redness, % of day 0', val: e.rel * 100, min: 0, max: 140, zone: [e.b.lo * 100, e.b.hi * 100], zoneLabel: `usual on day ${e.t}`, zoneCol: 'var(--band)', unit: '%', ticks: [0, 50, 100, 140] }) : '';
+  const red = e.rel != null && e.t > 0 ? gauge({ title: 'Redness, % of day 0', val: e.rel * 100, min: 0, max: 140, zone: [e.b.lo * 100, e.b.hi * 100], zoneLabel: `expected on day ${e.t}`, zoneCol: 'var(--band)', unit: '%', ticks: [0, 50, 100, 140] }) : '';
   const brown = dB != null ? gauge({ title: 'Brown vs your pre-procedure photo', val: dB, min: -3, max: 6, zone: [2, 6], zoneLabel: 'watch zone', zoneCol: 'color-mix(in srgb,var(--warn) 22%,transparent)', mark: 2, unit: '', ticks: [-3, 0, 2, 6] }) : '';
   const out = +L.outdoor || 0, re = +L.reapply || 0, heat = (L.heat || []), sym = Math.max(F.sting || 0, F.itch || 0, F.warm || 0);
   const tile = (k, v, ok, sub) => `<div class="${ok ? 'tok' : 'twarn'}"><b>${k}</b><span>${v}</span><i>${sub}</i></div>`;
@@ -521,8 +521,8 @@ ${askFollow ? `<div class="card alert"><h2>Visit day</h2><p class="small">Did yo
 ${B ? `<div class="card"><div class="row between"><h2>AI briefing · day ${last.t}</h2><button class="small ghost" data-act="why">Why?</button></div><div class="brief">
 <div><b>Where</b><span>${B.where}</span></div><div><b>Sure?</b><span>${B.conf}</span></div><div><b>Do</b><span>${B.todo}</span></div>${B.adapt ? `<div><b>Adapt</b><span>${B.adapt}</span></div>` : ''}</div>
 ${briefViz(last, all)}
-<div id="whyBox" hidden class="note">Numbers used: redness +${r1(last.ch.m?.dEI)} and brown +${r1(last.ch.m?.dMI)} vs your normal skin (pre-procedure brown +${r1(baseBrown())}). Usual range for day ${last.t}: ${Math.round(last.b.lo * 100)} to ${Math.round(last.b.hi * 100)}% of day 0.
-Comparison group: ${group().name} (${group().g.why.join(', ') || 'no extra factors'}). Patients with outcomes in this group: ${group().n}; with a blank skin group: ${group().missing} (counted, not dropped). Under 5, the range comes from published data, not patients. Alert rules are the ones your clinic set before treatment.</div></div>` : ''}
+<div id="whyBox" hidden class="note">Numbers used: redness +${r1(last.ch.m?.dEI)} and brown +${r1(last.ch.m?.dMI)} vs your normal skin (pre-procedure brown +${r1(baseBrown())}). Expected range for day ${last.t} (working assumption): ${Math.round(last.b.lo * 100)} to ${Math.round(last.b.hi * 100)}% of day 0.
+Comparison group: ${group().name} (${group().g.why.join(', ') || 'no extra factors'}). Patients with outcomes in this group: ${group().n}; with a blank skin group: ${group().missing} (counted, not dropped). Under 5, the expected range is a working assumption, not patient data. Alert rules are the ones your clinic set before treatment.</div></div>` : ''}
 ${careHTML(last)}
 <div class="card"><div class="row between"><h3>Your treatment</h3><button class="small ghost" data-go="proc">Open</button></div><p class="small muted">${esc(S.clinic.rows.map(r => r.name).join(' + '))} · ${fmt(S.clinic.date)}</p></div>`;
 };
@@ -564,7 +564,7 @@ V.result = () => {
 ${c.img ? `<img src="${c.img}" style="width:100%;border-radius:12px" alt="Tonight's photo">` : ''}
 <h3>1. Your photo</h3>${m ? `<div class="kv"><div><b>Redness vs normal</b><span>+${r1(m.dEI)}</span></div><div><b>Red area</b><span>${Math.round(m.redA)}%</span></div><div><b>Brown vs normal</b><span>+${r1(m.dMI)}</span></div></div>
 <p class="small">Marked spot in the ${m.watch ? where(m) : 'photo'}: ${m.redA > 50 ? 'mostly red' : m.redA > 15 ? 'patchy redness' : 'little redness'}${m.brownA > 30 ? ', with brown areas' : ''}. Brown is ${m.dMI - baseBrown() > 2 ? '<b>above</b>' : 'not above'} your pre-procedure photo.</p>` : '<p class="small muted">No usable photo, so tonight is logged without a measurement.</p>'}
-<h3>2. Versus similar patients</h3>${courseSVG(all, e.t)}<p class="small">${B.where}</p><p class="tiny muted">Group: ${group().name} · patients with outcomes: ${group().n} · left out for a blank skin group: ${group().missing}. Range from published data until there are 5 or more.</p>
+<h3>2. Versus similar patients</h3>${courseSVG(all, e.t)}<p class="small">${B.where}</p><p class="tiny muted">Group: ${group().name} · patients with outcomes: ${group().n} · left out for a blank skin group: ${group().missing}. The expected range is a working assumption until there are 5 or more.</p>
 <h3>3. What to do</h3>
 <div class="brief"><div><b>Sure?</b><span>${B.conf}</span></div><div><b>Do</b><span>${B.todo}</span></div>${B.adapt ? `<div><b>Adapt</b><span>${B.adapt}</span></div>` : ''}</div>
 ${briefViz(e, all).replace(/<h3>The course so far<\/h3>[\s\S]*$/, '</div>')}
@@ -585,7 +585,7 @@ function courseSVG(all, now) {
   const col = { ok: 'var(--ok)', watch: 'var(--warn)', crit: 'var(--crit)', hold: 'var(--muted)' };
   const b0 = baseBrown(); let bpath = '', bprev = null;
   all.filter(e => e.ch.m && e.t <= D).forEach(e => { bpath += (bprev == null || e.t - bprev > 1 ? 'M' : 'L') + X(e.t) + ',' + Y((e.ch.m.dMI - b0) / 5 + .1); bprev = e.t; });
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Redness course versus usual range">
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Redness course versus expected range">
 <polygon points="${up}${lo}" fill="var(--band)"/>
 ${[0, .5, 1].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl - 4}" y="${Y(v) + 4}" font-size="10" text-anchor="end" fill="var(--muted)">${v * 100}%</text>`).join('')}
 ${[0, 3, 7, 10, D].map(t => `<text x="${X(t)}" y="${H - 8}" font-size="10" text-anchor="middle" fill="var(--muted)">d${t}</text>`).join('')}
@@ -594,7 +594,7 @@ ${now != null && now <= D ? `<line x1="${X(now)}" x2="${X(now)}" y1="${pt}" y2="
 <path d="${bpath}" fill="none" stroke="var(--brown)" stroke-width="1.6" stroke-dasharray="3 3"/>
 <path d="${path}" fill="none" stroke="var(--red)" stroke-width="2"/>
 ${pts.map(e => `<circle cx="${X(e.t)}" cy="${Y(e.rel)}" r="4" fill="${col[e.lvl]}" stroke="var(--surface)" stroke-width="1.5"/>`).join('')}
-</svg><div class="legend"><span><i style="background:var(--band)"></i>Usual range, similar patients</span><span><i style="background:var(--red)"></i>Your redness (% of day 0)</span><span><i style="background:var(--brown)"></i>Brown vs pre-procedure</span></div>`;
+</svg><div class="legend"><span><i style="background:var(--band)"></i>Expected range (working assumption)</span><span><i style="background:var(--red)"></i>Your redness (% of day 0)</span><span><i style="background:var(--brown)"></i>Brown vs pre-procedure</span></div>`;
 }
 
 V.course = () => {
@@ -624,7 +624,7 @@ V.report = () => {
   const last = all[all.length - 1], alerts = all.filter(e => e.lvl === 'watch' || e.lvl === 'crit');
   const P = patterns(all), o = S.outcome;
   return `<div class="card"><h2>Your report · day ${n}</h2><div class="kv"><div><b>Check-ins</b><span>${days}/${n + 1}</span></div><div><b>Sun plan kept</b><span>${outDays.length ? kept + '/' + outDays.length : '-'}</span></div><div><b>Status</b><span class="small">${last ? LV[last.lvl][0] : '-'}</span></div></div>
-<p class="small">${last ? `Redness is at ${last.rel != null ? Math.round(last.rel * 100) + '% of day 0' : 'unknown'}; the usual range for day ${last.t} is ${Math.round(last.b.lo * 100)} to ${Math.round(last.b.hi * 100)}%. Brown is ${last.ch.m && last.ch.m.dMI - baseBrown() > 2 ? '<b>above</b>' : 'not above'} your pre-procedure level.` : 'No check-ins yet.'}</p>
+<p class="small">${last ? `Redness is at ${last.rel != null ? Math.round(last.rel * 100) + '% of day 0' : 'unknown'}; the expected range for day ${last.t} (working assumption) is ${Math.round(last.b.lo * 100)} to ${Math.round(last.b.hi * 100)}%. Brown is ${last.ch.m && last.ch.m.dMI - baseBrown() > 2 ? '<b>above</b>' : 'not above'} your pre-procedure level.` : 'No check-ins yet.'}</p>
 <h3>Patterns in your log ${tag('track')}</h3>${P.length ? `<ul class="guide small">${P.map(x => `<li>${x} <b>May be coincidence</b>: few days, one person.</li>`).join('')}</ul>` : '<p class="small muted">Needs at least 2 days of each kind before showing a pattern.</p>'}</div>
 <div class="card"><h2>Report for your clinic</h2><pre id="clin" class="small" style="white-space:pre-wrap;margin:0;font-family:var(--sans)">${esc(clinicText(all))}</pre>
 <button data-act="share">Share with clinic</button></div>
@@ -658,7 +658,7 @@ function clinicText(all) {
   const c = S.clinic, p = S.profile, last = all[all.length - 1], al = all.filter(e => e.lvl === 'watch' || e.lvl === 'crit');
   return `PIH Guard report · ${p.name || 'Patient'} · ${c.rows.map(r => r.name).join(' + ')} on ${fmt(c.date)}
 Day ${todayN()} · status: ${last ? LV[last.lvl][0] : 'no data'} · check-ins: ${all.length}
-Redness: ${last?.rel != null ? Math.round(last.rel * 100) + '% of day 0 (usual ' + Math.round(last.b.lo * 100) + ' to ' + Math.round(last.b.hi * 100) + '%)' : 'n/a'}
+Redness: ${last?.rel != null ? Math.round(last.rel * 100) + '% of day 0 (expected ' + Math.round(last.b.lo * 100) + ' to ' + Math.round(last.b.hi * 100) + '%)' : 'n/a'}
 Brown vs pre-procedure: ${last?.ch.m ? (last.ch.m.dMI - baseBrown() > 0 ? '+' : '') + r1(last.ch.m.dMI - baseBrown()) : 'n/a'}
 Warnings: ${al.length ? al.map(e => 'day ' + e.t + ' ' + LV[e.lvl][0].toLowerCase()).join(', ') : 'none'}
 Skin group: ${skinGroup().label}${skinGroup().why.length ? ' (' + skinGroup().why.join(', ') + ')' : ''}
